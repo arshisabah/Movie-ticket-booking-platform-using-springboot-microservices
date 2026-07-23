@@ -1,0 +1,119 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false   # explicit routes only; avoids exposing raw service names
+      routes:
+        - id: user-service
+          uri: lb://user-service          # "lb://" = client-side load balanced via Eureka
+          predicates:
+            - Path=/api/v1/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: userServiceCircuitBreaker
+                fallbackUri: forward:/fallback/user-service
+
+        - id: movies-service
+          uri: lb://movies-service
+          predicates:
+            - Path=/api/v1/movies/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: moviesServiceCircuitBreaker
+                fallbackUri: forward:/fallback/movies-service
+
+        - id: screens-service
+          uri: lb://screens-service
+          predicates:
+            - Path=/api/v1/screens/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: screensServiceCircuitBreaker
+                fallbackUri: forward:/fallback/screens-service
+
+        - id: shows-service
+          uri: lb://shows-service
+          predicates:
+            - Path=/api/v1/shows/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: showsServiceCircuitBreaker
+                fallbackUri: forward:/fallback/shows-service
+
+        - id: seats-service
+          uri: lb://seats-service
+          predicates:
+            - Path=/api/v1/seats/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: seatsServiceCircuitBreaker
+                fallbackUri: forward:/fallback/seats-service
+
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/v1/bookings/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: bookingServiceCircuitBreaker
+                fallbackUri: forward:/fallback/booking-service
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 4s
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 5
+    instances:
+      bookingServiceCircuitBreaker:
+        base-config: default
+      userServiceCircuitBreaker:
+        base-config: default
+      moviesServiceCircuitBreaker:
+        base-config: default
+      screensServiceCircuitBreaker:
+        base-config: default
+      showsServiceCircuitBreaker:
+        base-config: default
+      seatsServiceCircuitBreaker:
+        base-config: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.bookmyshow.gateway: INFO

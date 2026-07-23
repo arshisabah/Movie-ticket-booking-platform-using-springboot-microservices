@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:userdb;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    enabled: false   # tests rely on Hibernate's create-drop instead of MySQL-specific migrations
+
+eureka:
+  client:
+    enabled: false   # no registry needed for isolated service tests

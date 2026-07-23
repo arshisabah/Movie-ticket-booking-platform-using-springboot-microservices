@@ -1,0 +1,10 @@
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+management:
+  health:
+    eureka:
+      enabled: false

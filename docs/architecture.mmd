@@ -1,0 +1,56 @@
+flowchart TB
+    Browser["Browser<br/>Marquee SPA (vanilla JS, hash-routed)"]
+
+    subgraph Edge["Edge"]
+        Gateway["api-gateway :8080<br/>routing · CORS · circuit breakers · correlation-id logging"]
+        Eureka["eureka-server :8761<br/>service registry"]
+    end
+
+    subgraph Services["Backend microservices (Spring Boot 3 + Spring Cloud)"]
+        User["user-service :8081"]
+        Movies["movies-service :8082"]
+        Screens["screens-service :8083"]
+        Shows["shows-service :8084"]
+        Seats["seats-service :8085"]
+        Booking["booking-service :8086"]
+    end
+
+    subgraph Data["Database-per-service (MySQL 8)"]
+        UserDB[("bookmyshow_user_db")]
+        MoviesDB[("bookmyshow_movies_db")]
+        ScreensDB[("bookmyshow_screens_db")]
+        ShowsDB[("bookmyshow_shows_db")]
+        SeatsDB[("bookmyshow_seats_db")]
+        BookingDB[("bookmyshow_booking_db")]
+    end
+
+    Browser -->|"fetch /api/v1/*"| Gateway
+    Gateway -->|"lb://"| User
+    Gateway -->|"lb://"| Movies
+    Gateway -->|"lb://"| Screens
+    Gateway -->|"lb://"| Shows
+    Gateway -->|"lb://"| Seats
+    Gateway -->|"lb://"| Booking
+
+    User -.->|registers| Eureka
+    Movies -.->|registers| Eureka
+    Screens -.->|registers| Eureka
+    Shows -.->|registers| Eureka
+    Seats -.->|registers| Eureka
+    Booking -.->|registers| Eureka
+    Gateway -.->|discovers via| Eureka
+
+    Shows -->|"Feign: validate movie"| Movies
+    Shows -->|"Feign: validate screen"| Screens
+    Seats -->|"Feign: show + screen"| Shows
+    Seats -->|"Feign"| Screens
+    Booking -->|"Feign: validate user"| User
+    Booking -->|"Feign: validate show"| Shows
+    Booking -->|"Feign: hold/confirm/release seats"| Seats
+
+    User --- UserDB
+    Movies --- MoviesDB
+    Screens --- ScreensDB
+    Shows --- ShowsDB
+    Seats --- SeatsDB
+    Booking --- BookingDB
